@@ -1,0 +1,93 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chesslarp</title>
+<script type="module">
+import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm";
+window.Chess = Chess;
+window.dispatchEvent(new Event("chess-ready"));
+</script>
+<style>
+*{box-sizing:border-box}
+body{background:#10131b;color:white;font-family:Arial;text-align:center;margin:0;padding:20px}
+h1{color:#7c9cff;font-size:34px}
+p{color:#aaa}
+#board{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,440px);margin:20px auto;border:4px solid #30394b}
+.square{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:clamp(25px,8vw,46px);cursor:pointer}
+.light{background:#e5dfca;color:#111}
+.dark{background:#718c79;color:#111}
+.selected{background:#f6d365!important}
+button{background:#5478ed;color:white;border:0;padding:12px 18px;border-radius:9px;margin:5px;font-size:15px}
+#status{margin:15px;color:#9db5ff;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>♟ CHESSLARP</h1>
+<p>Chess board and move analyzer</p>
+<div id="status">Loading chess...</div>
+<div id="board"></div>
+<button onclick="undo()">Undo</button>
+<button onclick="resetGame()">New Game</button>
+<button onclick="flip()">Flip Board</button>
+<p>Tap a piece, then tap where you want to move it.</p>
+<script>
+let game;
+let selected=null;
+let reversed=false;
+const pieces={
+w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},
+b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}
+};
+function start(){
+game=new Chess();
+draw();
+}
+function draw(){
+const board=document.getElementById("board");
+board.innerHTML="";
+let files=reversed?"hgfedcba":"abcdefgh";
+let ranks=reversed?"12345678":"87654321";
+for(let r of ranks){
+for(let f of files){
+let sq=f+r;
+let el=document.createElement("div");
+let row="87654321".indexOf(r);
+let col="abcdefgh".indexOf(f);
+el.className="square "+((row+col)%2===0?"light":"dark");
+if(game.get(sq)){
+let p=game.get(sq);
+el.textContent=pieces[p.color][p.type];
+}
+if(selected===sq)el.classList.add("selected");
+el.onclick=()=>tap(sq);
+board.appendChild(el);
+}
+}
+let s=game.isCheckmate()?"Checkmate!":game.isDraw()?"Draw!":game.isCheck()?"Check!":"Turn: "+(game.turn()==="w"?"White":"Black");
+document.getElementById("status").textContent=s;
+}
+function tap(sq){
+if(!selected){
+if(game.get(sq)&&game.get(sq).color===game.turn()){
+selected=sq;draw();
+}
+return;
+}
+try{
+let move=game.move({from:selected,to:sq,promotion:"q"});
+if(move){selected=null;draw();return;}
+}catch(e){}
+if(game.get(sq)&&game.get(sq).color===game.turn())selected=sq;
+else selected=null;
+draw();
+}
+function undo(){game.undo();selected=null;draw()}
+function resetGame(){start()}
+function flip(){reversed=!reversed;draw()}
+window.addEventListener("chess-ready",start);
+</script>
+</body>
+</html>
